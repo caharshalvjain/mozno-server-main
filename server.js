@@ -18,6 +18,7 @@ import rateLimit from "express-rate-limit";
 import RedisStore from "rate-limit-redis";
 import redis from "./src/configs/redis.js";
 import cron from "node-cron";
+import mongoose from "mongoose";
 
 
 config();
@@ -126,6 +127,27 @@ app.use(limiter);
 app.use(express.json({ limit: "15mb" }));
 app.use(express.urlencoded({ extended: true, limit: "15mb" }));
 
+// Ensure DB is available before hitting DB-backed routes.
+app.use(async (req, res, next) => {
+  if (req.path === "/health" || req.path === "/api/ping") {
+    return next();
+  }
+
+  if (mongoose.connection.readyState === 1) {
+    return next();
+  }
+
+  const connected = await db();
+  if (!connected) {
+    return res.status(503).json({
+      success: false,
+      message: "Database temporarily unavailable. Please retry shortly.",
+    });
+  }
+
+  return next();
+});
+
 // Cron job to keep the server alive (only in production)
 if (process.env.NODE_ENV === 'production') {
   cron.schedule("*/14 * * * *", async () => {
@@ -170,7 +192,8 @@ app.get("/health", (req, res) => {
     status: 'OK', 
     timestamp: new Date().toISOString(),
     uptime: process.uptime(),
-    redis: redis?.status || 'not connected'
+    redis: redis?.status || 'not connected',
+    db: mongoose.connection.readyState === 1 ? "connected" : "disconnected"
   });
 });
 

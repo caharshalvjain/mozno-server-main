@@ -2,6 +2,13 @@ import mongoose from "mongoose";
 
 const db = async () => {
   try {
+    if (mongoose.connection.readyState === 1) {
+      return true;
+    }
+    if (mongoose.connection.readyState === 2) {
+      return true;
+    }
+
     await mongoose.connect(process.env.MONGO_URI, {
       serverSelectionTimeoutMS: 15000,
       bufferTimeoutMS: 15000,
