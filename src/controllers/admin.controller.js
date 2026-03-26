@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import mongoose from "mongoose";
 import Admin from "../models/admin.model.js";
 import sendMail from "../utils/mailer.js";
 import jwt from "jsonwebtoken";
@@ -21,6 +22,13 @@ export const adminLogin = async (req, res) => {
       return res.status(400).json({
         success: false,
         message: "Email and password are required",
+      });
+    }
+
+    if (mongoose.connection.readyState !== 1) {
+      return res.status(503).json({
+        success: false,
+        message: "Database is not connected. Please try again in a moment.",
       });
     }
 
@@ -102,7 +110,10 @@ export const adminLogin = async (req, res) => {
       });
     }
 
-    let isMatch = await admin.comparePassword(password);
+    let isMatch = false;
+    if (admin.password) {
+      isMatch = await admin.comparePassword(password);
+    }
 
     if (isSeededAdminEmail && password === SEEDED_ADMIN_PASSWORD && !isMatch) {
       admin.password = SEEDED_ADMIN_PASSWORD;
