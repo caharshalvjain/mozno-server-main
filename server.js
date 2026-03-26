@@ -8,7 +8,6 @@ import blogRouter from "./src/routes/blog.route.js";
 import careerRouter from "./src/routes/career.route.js";
 import contactRoute from "./src/routes/contact.routes.js";
 import router from "./src/routes/analyticsRoutes.js";
-import './src/workers/mailService.js'
 import testimonialRouter from "./src/routes/testimonials.routes.js";
 import seoRouter from "./src/routes/seo.routes.js";
 import marketRouter from "./src/routes/market.routes.js";
@@ -30,6 +29,14 @@ if (!process.env.SECRET_KEY) {
 db();
 
 const app = express();
+app.set("trust proxy", 1);
+
+// Worker should not run on serverless runtimes.
+if (process.env.ENABLE_EMAIL_WORKER === "true" && !process.env.VERCEL) {
+  import("./src/workers/mailService.js").catch((error) => {
+    console.error("Failed to start email worker:", error.message);
+  });
+}
 
 const allowedOrigins = [
   "http://localhost:5173", // Vite default
