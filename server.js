@@ -21,8 +21,6 @@ import cron from "node-cron";
 
 
 config();
-// Development fallback: the repo .env currently doesn't include SECRET_KEY,
-// but JWT is required for admin/auth/OTP flows.
 if (!process.env.SECRET_KEY) {
   process.env.SECRET_KEY = "dev-secret-key";
 }
@@ -31,7 +29,6 @@ db();
 const app = express();
 app.set("trust proxy", 1);
 
-// Worker should not run on serverless runtimes.
 if (process.env.ENABLE_EMAIL_WORKER === "true" && !process.env.VERCEL) {
   import("./src/workers/mailService.js").catch((error) => {
     console.error("Failed to start email worker:", error.message);
@@ -45,26 +42,40 @@ const allowedOrigins = [
   "http://127.0.0.1:5173",
   "https://2ae9-2409-40c4-21d4-7cf3-6598-76a5-69da-8b70.ngrok-free.app",
   "https://monzo-wealth-admin.vercel.app",
+  "https://mozno-wealth-admin.vercel.app",
   "https://mozno-wealth-main.vercel.app",
-  "https://mozno-wealth-admin-main.vercel.app"
-  // Add your production domains here
-  // "https://your-production-domain.com",
-  // "https://admin.your-production-domain.com",
+  "https://mozno-wealth-admin-main.vercel.app",
+  "https://mozno-wealth.vercel.app",
+
+
 ];
 
-// Security middlewares
+const isAllowedVercelPreviewOrigin = (origin) => {
+  try {
+    const { hostname, protocol } = new URL(origin);
+    if (protocol !== "https:") return false;
+    if (!hostname.endsWith(".vercel.app")) return false;
+    return (
+      hostname.startsWith("mozno-wealth-main-") ||
+      hostname.startsWith("mozno-wealth-admin-main-") ||
+      hostname.startsWith("mozno-wealth-admin-")
+    );
+  } catch {
+    return false;
+  }
+};
+
 app.use(helmet());
 
 app.use(
   cors({
     origin: (origin, callback) => {
-      // Allow requests with no origin (like mobile apps, curl, etc)
       if (!origin) return callback(null, true);
       
-      if (allowedOrigins.includes(origin)) {
+      if (allowedOrigins.includes(origin) || isAllowedVercelPreviewOrigin(origin)) {
         callback(null, true);
       } else {
-        console.log("CORS blocked origin:", origin); // Add this for debugging
+        console.log("CORS blocked origin:", origin);
         callback(new Error("Not allowed by CORS"));
       }
     },
@@ -74,7 +85,6 @@ app.use(
   }),
 );
 
-// Rate limiting (only if redis is configured)
 let limiter;
 try {
   if (redis && redis.status === 'ready') {
@@ -90,7 +100,6 @@ try {
     });
     console.log('✅ Rate limiting with Redis enabled');
   } else {
-    // Fallback to memory store if Redis is not available
     limiter = rateLimit({
       windowMs: 15 * 60 * 1000,
       max: 100,
@@ -102,7 +111,6 @@ try {
   }
 } catch (error) {
   console.error('Error setting up rate limiter:', error.message);
-  // Fallback rate limiter
   limiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     max: 100,
