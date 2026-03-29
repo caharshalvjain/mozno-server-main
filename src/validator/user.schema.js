@@ -18,11 +18,10 @@ export const contactSchema = z.object({
     .min(7, "Invalid phone number")
     .max(20, "Invalid phone number"),
 
-  company: z
-    .string()
-    .trim()
-    .min(2, "Company name is required")
-    .max(100, "Company name is too long"),
+  company: z.preprocess(
+    (v) => (v === null || v === undefined ? "" : String(v).trim()),
+    z.string().max(100, "Company name is too long"),
+  ),
 
   service: z
     .string()

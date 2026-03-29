@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { contactSchema } from "../validator/user.schema.js";
 import emailQueue from "../queues/email.queue.js";
 import redis from "../configs/redis.js";
@@ -92,10 +93,11 @@ export const contactForm = async (req, res) => {
         : "Your request has been updated successfully.",
     });
   } catch (error) {
-    if (error.name === "ZodError") {
+    if (error instanceof z.ZodError) {
+      const first = error.issues?.[0];
       return res.status(400).json({
         success: false,
-        message: error.errors[0]?.message || "Validation failed", // More user-friendly
+        message: first?.message || "Validation failed",
       });
     }
 

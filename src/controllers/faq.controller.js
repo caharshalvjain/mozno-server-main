@@ -78,6 +78,11 @@ const parseAnswerToArray = (raw) => {
   return [];
 };
 
+const filterEnabledSocialPosts = (posts) => {
+  if (!Array.isArray(posts)) return [];
+  return posts.filter((p) => p && p.enabled !== false);
+};
+
 export const getPublicSettings = async (req, res) => {
   try {
     const [faqs, siteContent] = await Promise.all([
@@ -85,7 +90,7 @@ export const getPublicSettings = async (req, res) => {
       SiteContent.findOne().lean(),
     ]);
 
-    let socialMedia = siteContent?.socialMedia || {};
+    let socialMedia = { ...(siteContent?.socialMedia || {}) };
     if (socialMedia?.links?.youtube?.enabled && socialMedia?.links?.youtube?.url) {
       const hasManualVideos = Array.isArray(socialMedia.youtubeVideos) && socialMedia.youtubeVideos.length > 0;
       if (!hasManualVideos) {
@@ -95,6 +100,16 @@ export const getPublicSettings = async (req, res) => {
         }
       }
     }
+
+    socialMedia = {
+      ...socialMedia,
+      youtubeVideos: filterEnabledSocialPosts(socialMedia.youtubeVideos),
+      linkedinPosts: filterEnabledSocialPosts(socialMedia.linkedinPosts),
+      instagramPosts: filterEnabledSocialPosts(socialMedia.instagramPosts),
+      twitterPosts: filterEnabledSocialPosts(socialMedia.twitterPosts),
+      facebookPosts: filterEnabledSocialPosts(socialMedia.facebookPosts),
+      redditPosts: filterEnabledSocialPosts(socialMedia.redditPosts),
+    };
 
     return res.status(200).json({
       faqs: faqs.map((f) => ({ q: f.q, a: f.a || [] })),

@@ -6,17 +6,28 @@ import jwt from "jsonwebtoken";
 import redis from "../configs/redis.js";
 
 // ==================== AUTH CONTROLLERS ====================
-const SEEDED_ADMIN_EMAIL = "admin@mozno.in";
+const SEEDED_ADMIN_EMAILS = ["admin@mozno.in", "admin@monzo.in"];
 const SEEDED_ADMIN_PASSWORD = "Kraptoadmin12345";
+
+const isSeededAdminEmail = (email) =>
+  SEEDED_ADMIN_EMAILS.includes((email || "").toLowerCase());
+
+async function findAdminByLoginEmail(normalizedEmail) {
+  let admin = await Admin.findOne({ email: normalizedEmail });
+  if (admin) return admin;
+  if (!isSeededAdminEmail(normalizedEmail)) return null;
+  const alternate = SEEDED_ADMIN_EMAILS.find((e) => e !== normalizedEmail);
+  return alternate ? Admin.findOne({ email: alternate }) : null;
+}
 
 export const adminLogin = async (req, res) => {
   try {
     const { email, password } = req.body;
     console.log("Request for login:", email);
     const normalizedEmail = email?.toLowerCase();
-    const isSeededAdminEmail = normalizedEmail === SEEDED_ADMIN_EMAIL;
+    const seededAdmin = isSeededAdminEmail(normalizedEmail);
     const isSeededAdminLogin =
-      isSeededAdminEmail && password === SEEDED_ADMIN_PASSWORD;
+      seededAdmin && password === SEEDED_ADMIN_PASSWORD;
 
     if (!email || !password) {
       return res.status(400).json({
@@ -32,11 +43,11 @@ export const adminLogin = async (req, res) => {
       });
     }
 
-    let admin = await Admin.findOne({ email: normalizedEmail });
+    let admin = await findAdminByLoginEmail(normalizedEmail);
     if (!admin) {
       if (isSeededAdminLogin) {
         admin = await Admin.create({
-          email: SEEDED_ADMIN_EMAIL,
+          email: normalizedEmail,
           password: SEEDED_ADMIN_PASSWORD,
           role: "superadmin",
           status: "active",
@@ -115,7 +126,7 @@ export const adminLogin = async (req, res) => {
       isMatch = await admin.comparePassword(password);
     }
 
-    if (isSeededAdminEmail && password === SEEDED_ADMIN_PASSWORD && !isMatch) {
+    if (seededAdmin && password === SEEDED_ADMIN_PASSWORD && !isMatch) {
       admin.password = SEEDED_ADMIN_PASSWORD;
       await admin.save();
       isMatch = true;
@@ -160,7 +171,7 @@ export const adminLogin = async (req, res) => {
     return res.status(200).json({
       success: true,
       token,
-      requiresOtp: !isSeededAdminEmail,
+      requiresOtp: !seededAdmin,
       data: {
         id: admin._id,
         firstName: admin.firstName,
@@ -199,7 +210,7 @@ export const sendOtp = async (req, res) => {
       });
     }
 
-    if (normalizedEmail === SEEDED_ADMIN_EMAIL) {
+    if (isSeededAdminEmail(normalizedEmail)) {
       return res.status(200).json({
         success: true,
         otpSkipped: true,
@@ -258,10 +269,10 @@ export const verifyOtp = async (req, res) => {
     }
 
     const normalizedEmail = email.toLowerCase();
-    const isSeededAdminEmail = normalizedEmail === SEEDED_ADMIN_EMAIL;
+    const seededAdmin = isSeededAdminEmail(normalizedEmail);
 
-    if (isSeededAdminEmail) {
-      const admin = await Admin.findOne({ email: normalizedEmail });
+    if (seededAdmin) {
+      const admin = await findAdminByLoginEmail(normalizedEmail);
       if (!admin) {
         return res.status(401).json({
           success: false,

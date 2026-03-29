@@ -41,6 +41,7 @@ const allowedOrigins = [
   "http://localhost:5174", // Vite alternate
   "http://localhost:3000", // If you ever run on 3000
   "http://127.0.0.1:5173",
+  "http://127.0.0.1:5174",
   "https://2ae9-2409-40c4-21d4-7cf3-6598-76a5-69da-8b70.ngrok-free.app",
   "https://monzo-wealth-admin.vercel.app",
   "https://mozno-wealth-admin.vercel.app",
@@ -66,14 +67,43 @@ const isAllowedVercelPreviewOrigin = (origin) => {
   }
 };
 
-app.use(helmet());
+/** Vite often uses another port (e.g. 5174) or LAN URL — allow http dev origins */
+const isDevLocalHttpOrigin = (origin) => {
+  try {
+    const { hostname, protocol } = new URL(origin);
+    if (protocol !== "http:") return false;
+    if (hostname === "localhost" || hostname === "127.0.0.1") return true;
+    return (
+      /^192\.168\.\d{1,3}\.\d{1,3}$/.test(hostname) ||
+      /^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(hostname) ||
+      /^172\.(1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3}$/.test(hostname)
+    );
+  } catch {
+    return false;
+  }
+};
+
+// Default CORP/COEP block cross-port browser fetches (e.g. admin :5174 → API :6666).
+app.use(
+  helmet({
+    crossOriginResourcePolicy: { policy: "cross-origin" },
+    crossOriginEmbedderPolicy: false,
+  }),
+);
 
 app.use(
   cors({
     origin: (origin, callback) => {
       if (!origin) return callback(null, true);
-      
-      if (allowedOrigins.includes(origin) || isAllowedVercelPreviewOrigin(origin)) {
+
+      const allowDevLocal =
+        process.env.NODE_ENV !== "production" && isDevLocalHttpOrigin(origin);
+
+      if (
+        allowedOrigins.includes(origin) ||
+        isAllowedVercelPreviewOrigin(origin) ||
+        allowDevLocal
+      ) {
         callback(null, true);
       } else {
         console.log("CORS blocked origin:", origin);

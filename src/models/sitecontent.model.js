@@ -24,6 +24,10 @@ const socialPostSchema = new mongoose.Schema(
     embedUrl: { type: String, default: "" },
     videoId: { type: String, default: "" },
     views: { type: String, default: "" },
+    enabled: { type: Boolean, default: true },
+    badge: { type: String, default: "" },
+    thumbnailUrl: { type: String, default: "" },
+    authorName: { type: String, default: "" },
   },
   { _id: false }
 );
@@ -71,6 +75,9 @@ const siteContentSchema = new mongoose.Schema(
       youtubeVideos: { type: [socialPostSchema], default: [] },
       linkedinPosts: { type: [socialPostSchema], default: [] },
       instagramPosts: { type: [socialPostSchema], default: [] },
+      twitterPosts: { type: [socialPostSchema], default: [] },
+      facebookPosts: { type: [socialPostSchema], default: [] },
+      redditPosts: { type: [socialPostSchema], default: [] },
     },
   },
   { timestamps: true }
