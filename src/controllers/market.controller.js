@@ -29,15 +29,15 @@ let marketCache = {
 };
 
 const marketStateToStatus = (marketState) => {
-  if (!marketState) return "Unknown";
+  if (marketState == null || marketState === "") return null;
   const s = String(marketState).toUpperCase();
 
   if (s.includes("PRE")) return "Pre-market";
   if (s.includes("POST")) return "Closed";
-  if (s.includes("REGULAR")) return "Open";
+  if (s.includes("REGULAR") || s === "OPEN") return "Open";
   if (s.includes("CLOSED")) return "Closed";
 
-  return "Unknown";
+  return null;
 };
 
 const parseMarketMeta = (meta) => {
@@ -54,7 +54,7 @@ const parseMarketMeta = (meta) => {
       : meta?.regularMarketChangePercent ?? null;
 
   return {
-    name: meta?.shortName || meta?.longName || meta?.symbol || "Unknown",
+    name: meta?.shortName || meta?.longName || meta?.symbol || "—",
     symbol: meta?.symbol || "",
     currency: meta?.currency || "",
     exchange: meta?.fullExchangeName || meta?.exchangeName || "",
