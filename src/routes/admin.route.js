@@ -43,6 +43,7 @@ import jobRouter from "./job.routes.js";
 import appRouter from "./application.routes.js";
 import DashRouter from "./dashboard.route.js";
 import siteContentRouter from "./sitecontent.routes.js";
+import partnerLogosRouter from "../routes/partnerLogos.routes.js";
 
 const authLimiter = rateLimit({
   windowMs: 10 * 60 * 1000,
@@ -99,5 +100,6 @@ adminRouter.use("/jobs", authMiddleware, jobRouter);
 adminRouter.use("/applications", authMiddleware, appRouter);
 adminRouter.use("/dashboard", authMiddleware, DashRouter);
 adminRouter.use("/site-content", authMiddleware, siteContentRouter);
+adminRouter.use("/partner-logos", authMiddleware, partnerLogosRouter);
 
 export default adminRouter;

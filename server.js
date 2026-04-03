@@ -12,6 +12,7 @@ import testimonialRouter from "./src/routes/testimonials.routes.js";
 import seoRouter from "./src/routes/seo.routes.js";
 import marketRouter from "./src/routes/market.routes.js";
 import settingsRouter from "./src/routes/settings.routes.js";
+import partnerLogosRouter from "./src/routes/partnerLogos.routes.js";
 import { refreshMarketCache } from "./src/controllers/market.controller.js";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
@@ -241,6 +242,7 @@ app.use("/api/testimonials", testimonialRouter);
 app.use("/api/seo", seoRouter);
 app.use("/api/market", marketRouter);
 app.use("/api/settings", settingsRouter);
+app.use("/api/partner-logos", partnerLogosRouter);
 
 // 404 handler for undefined routes
 app.use((req, res) => {

@@ -3,6 +3,7 @@ import { contactSchema } from "../validator/user.schema.js";
 import emailQueue from "../queues/email.queue.js";
 import redis from "../configs/redis.js";
 import User from "../models/user.model.js";
+import { verifyRecaptchaV2 } from "../utils/recaptcha.util.js";
 
 const EMAIL_DEDUPE_TTL = 60 * 5; // 5 minutes
 
@@ -11,7 +12,24 @@ export const contactForm = async (req, res) => {
     const validatedData = contactSchema.parse(req.body);
     const country = req.headers["x-vercel-ip-country"] || "Unknown";
 
-    const { email, service, fullName, phone, company, message } = validatedData;
+    const { email, service, fullName, phone, company, message, recaptchaToken } =
+      validatedData;
+
+    if (!process.env.RECAPTCHA_SECRET_KEY) {
+      console.error("RECAPTCHA_SECRET_KEY is not set — contact form CAPTCHA disabled");
+      return res.status(503).json({
+        success: false,
+        message: "Form temporarily unavailable. Please try again later.",
+      });
+    }
+
+    const captchaOk = await verifyRecaptchaV2(recaptchaToken, req.ip);
+    if (!captchaOk) {
+      return res.status(400).json({
+        success: false,
+        message: "CAPTCHA verification failed. Please try again.",
+      });
+    }
 
     const normalizedEmail = email.toLowerCase().trim();
     const normalizedService = service.trim();
