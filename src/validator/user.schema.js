@@ -28,11 +28,10 @@ export const contactSchema = z.object({
     .trim()
     .min(2, "Service field is required"),
 
-  message: z
-    .string()
-    .trim()
-    .min(10, "Message must be at least 10 characters")
-    .max(1000, "Message must be at most 1000 characters"),
+  message: z.preprocess(
+    (v) => (v === null || v === undefined ? "" : String(v).trim()),
+    z.string().max(1000, "Message must be at most 1000 characters"),
+  ),
 
   recaptchaToken: z
     .string()
@@ -52,11 +51,10 @@ export const assessmentLeadSchema = z.object({
 
   phone: z.string().trim().min(7, "Invalid phone number").max(20, "Invalid phone number"),
 
-  message: z
-    .string()
-    .trim()
-    .min(5, "Message must be at least 5 characters")
-    .max(1000, "Message must be at most 1000 characters"),
+  message: z.preprocess(
+    (v) => (v === null || v === undefined ? "" : String(v).trim()),
+    z.string().max(1000, "Message must be at most 1000 characters"),
+  ),
 
   service: z.enum(["financial-health-questionnaire", "risk-profiling-questionnaire"]),
 
