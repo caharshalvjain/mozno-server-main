@@ -1,6 +1,6 @@
 import express from "express";
 import { getPublicSettings, getSettings, updateSettings } from "../controllers/settings.controller.js";
-import { authenticateAdmin } from "../middlewares/auth.middleware.js";
+import { authMiddleware } from "../middlewares/auth.middleware.js";
 
 const router = express.Router();
 
@@ -9,8 +9,8 @@ const router = express.Router();
 router.get("/public", getPublicSettings);
 
 // Admin endpoints
-router.get("/", authenticateAdmin, getSettings);
-router.put("/", authenticateAdmin, updateSettings);
+router.get("/", authMiddleware, getSettings);
+router.put("/", authMiddleware, updateSettings);
 
 export default router;
 
