@@ -44,6 +44,7 @@ import appRouter from "./application.routes.js";
 import DashRouter from "./dashboard.route.js";
 import siteContentRouter from "./sitecontent.routes.js";
 import partnerLogosRouter from "../routes/partnerLogos.routes.js";
+import settingsRouter from "./settings.routes.js";
 
 const authLimiter = rateLimit({
   windowMs: 10 * 60 * 1000,
@@ -101,5 +102,6 @@ adminRouter.use("/applications", authMiddleware, appRouter);
 adminRouter.use("/dashboard", authMiddleware, DashRouter);
 adminRouter.use("/site-content", authMiddleware, siteContentRouter);
 adminRouter.use("/partner-logos", authMiddleware, partnerLogosRouter);
+adminRouter.use("/settings", authMiddleware, settingsRouter);
 
 export default adminRouter;
