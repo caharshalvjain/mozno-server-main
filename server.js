@@ -49,8 +49,9 @@ const allowedOrigins = [
   "https://mozno-wealth-main.vercel.app",
   "https://mozno-wealth-admin-main.vercel.app",
   "https://mozno-wealth.vercel.app",
-
-
+  "https://mozno.in",
+  "https://www.mozno.in",
+  "https://admin.mozno.in",
 ];
 
 const isAllowedVercelPreviewOrigin = (origin) => {
@@ -117,6 +118,27 @@ app.use(
   }),
 );
 
+// Handle OPTIONS preflight explicitly so it always returns 200 before rate limiter
+app.options("*", cors({
+  origin: (origin, callback) => {
+    if (!origin) return callback(null, true);
+    const allowDevLocal =
+      process.env.NODE_ENV !== "production" && isDevLocalHttpOrigin(origin);
+    if (
+      allowedOrigins.includes(origin) ||
+      isAllowedVercelPreviewOrigin(origin) ||
+      allowDevLocal
+    ) {
+      callback(null, true);
+    } else {
+      callback(new Error("Not allowed by CORS"));
+    }
+  },
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+}));
+
 let limiter;
 try {
   if (redis && redis.status === 'ready') {
@@ -151,8 +173,11 @@ try {
   });
 }
 
-// Apply rate limiter to all routes
-app.use(limiter);
+// Apply rate limiter to all routes — skip OPTIONS preflight
+app.use((req, res, next) => {
+  if (req.method === 'OPTIONS') return next();
+  return limiter(req, res, next);
+});
 
 // Body parser middlewares
 app.use(express.json({ limit: "15mb" }));
